@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rentora Token Studio — Offline Signer &amp; Payment QR</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --surface: #0f172a;
+      --surface-2: #182238;
+      --surface-3: #1e293b;
+      --border: #2c3b55;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #13203d 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 18px 14px 56px;
+      line-height: 1.45;
+      font-size: 13.5px;
+    }
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    /* Header & Collapsible Key Drawer */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .pill.ok { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .pill.warn { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .pill.err { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+    .drawer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: none;
+      gap: 12px;
+    }
+    .drawer.open { display: grid; }
+
+    /* Main 2-Step Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #f1f5f9;
+    }
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
+    label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea {
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .row > .grow { flex: 1 1 130px; min-width: 0; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: #29364d; }
+    button:active { transform: scale(0.98); }
+    button.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+    button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.success { background: #059669; border-color: transparent; color: #fff; }
+    button.success:hover { background: #047857; }
+    button.whatsapp { background: #15803d; border-color: transparent; color: #fff; }
+    button.whatsapp:hover { background: #166534; }
+    button.danger-confirm { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+
+    /* Tier Pills */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 480px) {
+      .tier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .tier-btn {
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+    .tier-btn strong { font-size: 12px; }
+    .tier-btn span { font-size: 10.5px; color: var(--muted); }
+    .tier-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #bfdbfe;
+    }
+    .tier-btn.active span { color: #93c5fd; }
+
+    /* Quick QR Amount Preset Chips */
+    .amt-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+    .amt-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .amt-chip:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+    .amt-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #bfdbfe;
+    }
+
+    /* Summary & Status */
+    .status-box {
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--muted);
+    }
+    .status-box.ok { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .status-box.warn { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .status-box.err { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+    details.accordion {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+    details.accordion > summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    details.accordion > summary::-webkit-details-marker { display: none; }
+    details.accordion[open] > summary { margin-bottom: 10px; color: var(--text); }
+
+    /* Step 2 Segmented Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .tab-panel { display: none; gap: 12px; }
+    .tab-panel.active { display: grid; }
+
+    /* UPI QR Preview Card */
+    .qr-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .qr-frame {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .qr-frame canvas { display: block; width: 144px; height: 144px; image-rendering: pixelated; }
+    .qr-caption {
+      font-size: 10px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.02em;
+    }
+
+    /* History Table */
+    .history-list {
+      display: grid;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .history-item {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .history-meta { display: grid; gap: 2px; min-width: 180px; flex: 1; }
+    .history-meta strong { font-size: 12.5px; color: var(--text); }
+    .history-meta span { font-size: 11px; color: var(--muted); }
+
+    /* Inline Toasts */
+    #toastStack {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 9999;
+      display: grid;
+      gap: 8px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      animation: toastIn 0.18s ease-out;
+    }
+    .toast.ok { border-color: rgba(16, 185, 129, 0.55); background: #062c22; color: #a7f3d0; }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.55); background: #2f2006; color: #fde68a; }
+    .toast.err { border-color: rgba(239, 68, 68, 0.55); background: #330c0c; color: #fecaca; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hint { font-size: 11px; color: var(--muted); margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Compact Top Bar + Collapsible Key Drawer -->
+    <div class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <h1>Rentora Token Studio</h1>
+          <p>Offline ECDSA P-256 Signer &amp; Pre-Payment UPI QR Desk</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="pill warn" id="keyBadge">Setup Signing Key</span>
+          <span class="pill" id="appMatchBadge" title="Compares your signing keypair against MembershipKeyConfig">App Key: Checking…</span>
+          <button class="sm" id="toggleKeyDrawerBtn" onclick="toggleKeyDrawer()">Manage Keys ▾</button>
+        </div>
+      </div>
+
+      <div class="drawer" id="keyDrawer">
+        <div class="row">
+          <button class="primary sm" id="genKeyBtn" onclick="handleGenerateKeyClick()">Generate New P-256 Keypair</button>
+          <button class="sm" onclick="exportKeyJson()">Export Private Key (.jwk.json)</button>
+          <button class="sm" onclick="document.getElementById('importKeyFile').click()">Import Key (.jwk.json)</button>
+          <input type="file" id="importKeyFile" accept=".json,.jwk" style="display:none" onchange="importKeyJson(event)" />
+        </div>
+        <div class="workspace" style="gap:10px;">
+          <div>
+            <label>Your Active Public Key (SPKI Base64 for <code>MembershipKeyConfig.kt</code>)</label>
+            <div class="row">
+              <input type="text" id="publicSpkiOut" readonly class="mono grow" placeholder="Generate or import a keypair…" />
+              <button class="sm" onclick="copyValue('publicSpkiOut', 'SPKI Public Key')">Copy SPKI</button>
+            </div>
+          </div>
+          <div>
+            <label>Android App Public Key Check (Optional sync check against APK SPKI)</label>
+            <div class="row">
+              <input type="text" id="appSpkiCheck" class="mono grow" oninput="onAppSpkiChanged()" placeholder="Paste OWNER_PUBLIC_KEY_SPKI_BASE64…" />
+              <button class="sm" onclick="resetDefaultAppSpki()">Reset</button>
+            </div>
+          </div>
+        </div>
+        <p class="hint">Private JWK keys stay strictly inside this browser (<code>localStorage</code>) or your <code>.jwk.json</code> backup file and never ship inside the APK.</p>
+      </div>
+    </div>
+
+    <!-- 2-Step Compact Workspace -->
+    <div class="workspace">
+      <!-- Step 1: Parse Request & Choose Plan -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step-badge"><span class="step-num">1</span> Parse Request &amp; Choose Plan</div>
+          <div class="row">
+            <button class="sm" onclick="pasteRequestFromClipboard()">Paste</button>
+            <button class="sm" onclick="clearRequestFields()">Clear</button>
+          </div>
+        </div>
+
+        <div>
+          <label>WhatsApp / Email Request Message (auto-extracts <code>REQ1…</code>)</label>
+          <textarea id="rawRequestInput" rows="3" placeholder="Paste landlord message containing REQ1... code (or fill fields below)..." oninput="parseRequestInput()"></textarea>
+        </div>
+
+        <div id="parseStatus" class="status-box">Waiting for REQ1 request code or manual landlord entry.</div>
+
+        <div class="row">
+          <div class="grow">
+            <label>Landlord Email (Required Binding)</label>
+            <input type="email" id="fieldEmail" placeholder="landlord@example.com" oninput="refreshDynamicPreviews()" />
+          </div>
+          <div class="grow">
+            <label>Landlord WhatsApp Phone (Optional)</label>
+            <input type="tel" id="fieldPhone" placeholder="+91 98765 43210" oninput="refreshDynamicPreviews()" />
+          </div>
+        </div>
+
+        <details class="accordion" id="bindingAccordion">
+          <summary>
+            <span>Binding Anchors (Device + Backup Portfolio ID)</span>
+            <span id="bindingSummaryChip" style="font-size:11px;font-weight:700;color:var(--amber);">Missing IDs</span>
+          </summary>
+          <div class="row">
+            <div class="grow">
+              <label>Device Fingerprint</label>
+              <input type="text" id="fieldDeviceFp" class="mono" placeholder="24-char Device ID" oninput="updateBindingChip(); refreshDynamicPreviews()" />
+            </div>
+            <div class="grow">
+              <label>Portfolio Backup ID</label>
+              <input type="text" id="fieldPortfolioId" class="mono" placeholder="UUID Portfolio ID" oninput="updateBindingChip(); refreshDynamicPreviews()" />
+            </div>
+          </div>
+        </details>
+
+        <div>
+          <label>Plan Tier</label>
+          <div class="tier-grid">
+            <button type="button" class="tier-btn" data-tier="MONTHLY" onclick="selectTier('MONTHLY', 30, this)">
+              <strong>Monthly</strong><span>30 Days</span>
+            </button>
+            <button type="button" class="tier-btn" data-tier="QUARTERLY" onclick="selectTier('QUARTERLY', 90, this)">
+              <strong>Quarterly</strong><span>90 Days</span>
+            </button>
+            <button type="button" class="tier-btn active" data-tier="ANNUAL" onclick="selectTier('ANNUAL', 365, this)">
+              <strong>Annual</strong><span>365 Days</span>
+            </button>
+            <button type="button" class="tier-btn" data-tier="LIFETIME" onclick="selectTier('LIFETIME', 0, this)">
+              <strong>Lifetime</strong><span>Forever ∞</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label>Quick QR Amount Presets</label>
+          <div class="amt-chip-row" id="amtPresetChips">
+            <button type="button" class="amt-chip" data-amt="199" onclick="setQrAmountPreset(199)">₹199</button>
+            <button type="button" class="amt-chip" data-amt="799" onclick="setQrAmountPreset(799)">₹799</button>
+            <button type="button" class="amt-chip" data-amt="999" onclick="setQrAmountPreset(999)">₹999</button>
+            <button type="button" class="amt-chip" data-amt="0" onclick="setQrAmountPreset(0)">Open Amount (Any ₹)</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="grow" style="max-width:110px;">
+            <label>Plan Code</label>
+            <input type="text" id="fieldTier" value="ANNUAL" oninput="refreshDynamicPreviews()" />
+          </div>
+          <div class="grow" style="max-width:90px;">
+            <label>Days (0=∞)</label>
+            <input type="number" id="fieldDays" value="365" min="0" oninput="refreshDynamicPreviews()" />
+          </div>
+          <div class="grow" style="max-width:120px;">
+            <label>Amount (₹, 0=Open)</label>
+            <input type="number" id="fieldAmount" value="1499" min="0" step="any" placeholder="Custom ₹" oninput="onUnifiedAmountChanged()" />
+          </div>
+          <div class="grow">
+            <label>Payment Note / UTR</label>
+            <input type="text" id="fieldNote" placeholder="QR note or UPI Ref #8821" oninput="refreshDynamicPreviews()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Action Workspace (Payment QR Tab | Mint Token Tab) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step-badge"><span class="step-num">2</span> Payment QR &amp; Token Delivery</div>
+          <span class="hint" id="ownerHeaderNote">QR Desk • Token Mint</span>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" id="tabBtnPay" onclick="switchActionTab('pay')">1. Payment QR</button>
+          <button class="tab-btn" id="tabBtnMint" onclick="switchActionTab('mint')">2. Mint Token</button>
+        </div>
+
+        <!-- Panel 1: Pre-Payment UPI QR Generator -->
+        <div class="tab-panel active" id="panelPay">
+          <div class="row">
+            <div class="grow">
+              <label>Your UPI ID (Saved Locally)</label>
+              <input type="text" id="fieldOwnerUpi" placeholder="yourname@okaxis" oninput="saveOwnerConfig(); renderPaymentStep()" />
+            </div>
+            <div class="grow">
+              <label>Payee Display Name</label>
+              <input type="text" id="fieldPayeeName" placeholder="Rentora Support" oninput="saveOwnerConfig(); renderPaymentStep()" />
+            </div>
+          </div>
+
+          <div class="qr-wrap">
+            <div class="qr-frame">
+              <canvas id="upiQrCanvas" width="144" height="144"></canvas>
+              <span class="qr-caption" id="qrAmountCaption">Scan to Pay</span>
+            </div>
+            <div style="flex:1;min-width:180px;display:grid;gap:8px;">
+              <div id="upiStatus" class="status-box warn">Enter your UPI ID above to generate a live scannable payment QR.</div>
+              <div class="row">
+                <button class="sm primary" onclick="downloadQrPng()">Download QR PNG</button>
+                <button class="sm" onclick="copyUpiLink()">Copy UPI Link</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label>Pre-Payment WhatsApp / Email Reply</label>
+            <textarea id="paymentReplyOut" rows="5"></textarea>
+          </div>
+
+          <div class="row">
+            <button class="grow" onclick="copyValue('paymentReplyOut', 'Payment Reply')">Copy Reply</button>
+            <button class="whatsapp grow" onclick="sendViaWhatsApp('paymentReplyOut')">WhatsApp</button>
+            <button class="grow" onclick="sendViaEmail('paymentReplyOut', true)">Email</button>
+          </div>
+        </div>
+
+        <!-- Panel 2: Post-Payment ECDSA Mint & Send -->
+        <div class="tab-panel" id="panelMint">
+          <div id="mintContextSummary" class="status-box">Enter landlord email &amp; binding IDs in Step 1 to prepare signing.</div>
+
+          <div class="row">
+            <button class="success grow" onclick="mintToken(false)">Sign &amp; Mint RNT1 Token</button>
+            <button class="primary" onclick="mintToken(true)">Mint &amp; Copy Reply</button>
+          </div>
+
+          <div id="mintStatus" class="status-box">Ready after landlord payment. Signs offline with ECDSA P-256.</div>
+
+          <div>
+            <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+              <label style="margin:0;">Signed Token (<code>RNT1…</code>)</label>
+              <button class="sm" onclick="copyValue('mintedTokenOut', 'Signed Token')">Copy Token</button>
+            </div>
+            <textarea id="mintedTokenOut" rows="3" readonly class="mono" placeholder="Click Sign & Mint to generate RNT1 token…"></textarea>
+          </div>
+
+          <div>
+            <label>Ready-to-Send Token Delivery Reply</label>
+            <textarea id="replyMessageOut" rows="5" placeholder="WhatsApp / Email delivery message will appear here…"></textarea>
+          </div>
+
+          <div class="row">
+            <button class="grow" onclick="copyValue('replyMessageOut', 'Token Reply')">Copy Reply</button>
+            <button class="whatsapp grow" onclick="sendViaWhatsApp('replyMessageOut')">WhatsApp</button>
+            <button class="grow" onclick="sendViaEmail('replyMessageOut', false)">Email</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Local Issued Token Log -->
+    <details class="card accordion" id="historyAccordion">
+      <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:13.5px;color:#e2e8f0;">
+        <span>Issued Token History (<span id="historyCount">0</span>)</span>
+        <span class="hint">Click to expand recent tokens &amp; 1-click re-copy</span>
+      </summary>
+      <div style="display:grid;gap:10px;margin-top:10px;">
+        <div class="row">
+          <input type="search" id="historySearch" class="grow" placeholder="Filter by landlord email, JTI, or plan…" oninput="renderHistory()" />
+          <button class="sm" id="clearHistoryBtn" onclick="handleClearHistoryClick()">Clear History</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </details>
+  </div>
+
+  <div id="toastStack" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY_JWK = "rentora_owner_ecdsa_jwk_v1";
+    const STORAGE_KEY_UPI = "rentora_owner_upi_v1";
+    const STORAGE_KEY_PAYEE = "rentora_owner_payee_v1";
+    const STORAGE_KEY_PRICES = "rentora_tier_prices_v1";
+    const STORAGE_KEY_APP_SPKI = "rentora_app_spki_check_v1";
+    const STORAGE_KEY_HISTORY = "rentora_issued_tokens_v1";
+
+    // Matches MembershipKeyConfig.OWNER_PUBLIC_KEY_SPKI_BASE64 (public verification key only)
+    const DEFAULT_APP_SPKI = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzUVXkfdmJOyFG7aRDCeCGBhQKk3akwjoRinzjGRApTL1e7Bx/yUig5Fidd7AYle/cBro96lgMt3oJ6lijTlVxQ==";
+    const DEFAULT_PRICES = { MONTHLY: 199, QUARTERLY: 499, ANNUAL: 1499, LIFETIME: 3999 };
+
+    let signingPrivateKey = null;
+    let verifyPublicKey = null;
+    let currentKeyPairJwk = null;
+    let currentSpkiB64 = "";
+    let currentKeyFp = "";
+    let parsedOwnerName = "";
+    let lastUpiUri = "";
+    let tierPrices = { ...DEFAULT_PRICES };
+    let pendingGenConfirm = false;
+    let pendingGenTimer = null;
+    let pendingClearConfirm = false;
+    let pendingClearTimer = null;
+
+    // ---------------------------------------------------------
+    // Non-blocking Toasts
+    // ---------------------------------------------------------
+    function showToast(msg, type = "ok") {
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(6px)";
+        el.style.transition = "opacity 0.18s ease, transform 0.18s ease";
+        setTimeout(() => el.remove(), 200);
+      }, 2600);
+    }
+
+    // ---------------------------------------------------------
+    // Crypto & Encoding Utilities
+    // ---------------------------------------------------------
+    function toBase64Url(uint8) {
+      let binary = "";
+      for (let i = 0; i < uint8.length; i++) binary += String.fromCharCode(uint8[i]);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+
+    function fromBase64Url(str) {
+      let b64 = str.trim().replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function sha256Hex(str) {
+      const data = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function spkiFingerprint(spkiB64) {
+      try {
+        const cleaned = (spkiB64 || "").replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g, "");
+        if (!cleaned) return "";
+        const bin = atob(cleaned);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(digest))
+          .map(b => b.toString(16).padStart(2, "0"))
+          .join("")
+          .slice(0, 12)
+          .toUpperCase();
+      } catch {
+        return "";
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Collapsible Key Drawer & Sync Check
+    // ---------------------------------------------------------
+    function toggleKeyDrawer(forceOpen) {
+      const drawer = document.getElementById("keyDrawer");
+      const btn = document.getElementById("toggleKeyDrawerBtn");
+      const isOpen = typeof forceOpen === "boolean" ? forceOpen : !drawer.classList.contains("open");
+      drawer.classList.toggle("open", isOpen);
+      btn.textContent = isOpen ? "Hide Keys ▴" : "Manage Keys ▾";
+    }
+
+    async function refreshKeyBadges() {
+      const keyBadge = document.getElementById("keyBadge");
+      const appBadge = document.getElementById("appMatchBadge");
+      if (signingPrivateKey && currentKeyFp) {
+        keyBadge.className = "pill ok";
+        keyBadge.textContent = `Key Ready • ${currentKeyFp}`;
+      } else {
+        keyBadge.className = "pill warn";
+        keyBadge.textContent = "Setup Signing Key";
+      }
+
+      const appSpki = (document.getElementById("appSpkiCheck").value || "").trim();
+      const appFp = await spkiFingerprint(appSpki);
+      if (!appFp) {
+        appBadge.className = "pill";
+        appBadge.textContent = "App SPKI Not Set";
+      } else if (!currentKeyFp) {
+        appBadge.className = "pill warn";
+        appBadge.textContent = `App Key: ${appFp}`;
+      } else if (currentKeyFp === appFp) {
+        appBadge.className = "pill ok";
+        appBadge.textContent = "Matches App Key ✓";
+      } else {
+        appBadge.className = "pill err";
+        appBadge.textContent = `Key Mismatch (${currentKeyFp} ≠ ${appFp})`;
+      }
+    }
+
+    function onAppSpkiChanged() {
+      localStorage.setItem(STORAGE_KEY_APP_SPKI, document.getElementById("appSpkiCheck").value || "");
+      refreshKeyBadges();
+    }
+
+    function resetDefaultAppSpki() {
+      document.getElementById("appSpkiCheck").value = DEFAULT_APP_SPKI;
+      onAppSpkiChanged();
+      showToast("Reset to active APK Public Key", "ok");
+    }
+
+    async function loadJwkPair(bundle) {
+      signingPrivateKey = await crypto.subtle.importKey(
+        "jwk",
+        bundle.privateJwk,
+        { name: "ECDSA", namedCurve: "P-256" },
+        true,
+        ["sign"]
+      );
+      verifyPublicKey = await crypto.subtle.importKey(
+        "jwk",
+        bundle.publicJwk,
+        { name: "ECDSA", namedCurve: "P-256" },
+        true,
+        ["verify"]
+      );
+      const spki = new Uint8Array(await crypto.subtle.exportKey("spki", verifyPublicKey));
+      let binary = "";
+      for (let i = 0; i < spki.length; i++) binary += String.fromCharCode(spki[i]);
+      currentSpkiB64 = btoa(binary);
+      currentKeyFp = await spkiFingerprint(currentSpkiB64);
+      document.getElementById("publicSpkiOut").value = currentSpkiB64;
+      currentKeyPairJwk = bundle;
+      localStorage.setItem(STORAGE_KEY_JWK, JSON.stringify(bundle));
+      await refreshKeyBadges();
+    }
+
+    async function handleGenerateKeyClick() {
+      const btn = document.getElementById("genKeyBtn");
+      if (currentKeyPairJwk && !pendingGenConfirm) {
+        pendingGenConfirm = true;
+        btn.className = "danger-confirm sm";
+        btn.textContent = "Confirm Overwrite Key?";
+        clearTimeout(pendingGenTimer);
+        pendingGenTimer = setTimeout(() => {
+          pendingGenConfirm = false;
+          btn.className = "primary sm";
+          btn.textContent = "Generate New P-256 Keypair";
+        }, 4000);
+        return;
+      }
+      pendingGenConfirm = false;
+      clearTimeout(pendingGenTimer);
+      btn.className = "primary sm";
+      btn.textContent = "Generate New P-256 Keypair";
+
+      const pair = await crypto.subtle.generateKey(
+        { name: "ECDSA", namedCurve: "P-256" },
+        true,
+        ["sign", "verify"]
+      );
+      const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+      const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+      await loadJwkPair({ privateJwk, publicJwk, createdAt: new Date().toISOString() });
+      showToast("New ECDSA P-256 keypair generated — export .jwk.json to back up.", "ok");
+    }
+
+    function exportKeyJson() {
+      if (!currentKeyPairJwk) {
+        showToast("Generate or import a keypair first.", "warn");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(currentKeyPairJwk, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rentora-membership-signing-key.jwk.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Private key (.jwk.json) exported.", "ok");
+    }
+
+    async function importKeyJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed.privateJwk || !parsed.publicJwk) throw new Error("Missing privateJwk/publicJwk fields.");
+        await loadJwkPair(parsed);
+        toggleKeyDrawer(false);
+        showToast(`Signing key imported (${currentKeyFp}).`, "ok");
+      } catch (e) {
+        showToast("Import failed: " + e.message, "err");
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Step 1: Parse Request & Plan Selection
+    // ---------------------------------------------------------
+    function updateBindingChip() {
+      const dev = (document.getElementById("fieldDeviceFp").value || "").trim();
+      const port = (document.getElementById("fieldPortfolioId").value || "").trim();
+      const chip = document.getElementById("bindingSummaryChip");
+      if (dev && port) {
+        chip.textContent = `Device ${dev.slice(0, 6)} + Vault ✓`;
+        chip.style.color = "#6ee7b7";
+      } else if (dev || port) {
+        chip.textContent = dev ? `Device ${dev.slice(0, 6)} ✓` : "Portfolio Vault ✓";
+        chip.style.color = "#6ee7b7";
+      } else {
+        chip.textContent = "Missing IDs";
+        chip.style.color = "#fcd34d";
+      }
+    }
+
+    async function pasteRequestFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text) {
+          showToast("Clipboard is empty.", "warn");
+          return;
+        }
+        document.getElementById("rawRequestInput").value = text;
+        parseRequestInput();
+        showToast("Pasted request text.", "ok");
+      } catch {
+        showToast("Paste directly into the box (clipboard permission blocked).", "warn");
+      }
+    }
+
+    function clearRequestFields() {
+      document.getElementById("rawRequestInput").value = "";
+      document.getElementById("fieldEmail").value = "";
+      document.getElementById("fieldPhone").value = "";
+      document.getElementById("fieldDeviceFp").value = "";
+      document.getElementById("fieldPortfolioId").value = "";
+      document.getElementById("fieldNote").value = "";
+      document.getElementById("mintedTokenOut").value = "";
+      document.getElementById("replyMessageOut").value = "";
+      parsedOwnerName = "";
+      document.getElementById("parseStatus").className = "status-box";
+      document.getElementById("parseStatus").textContent = "Waiting for REQ1 request code or manual landlord entry.";
+      updateBindingChip();
+      refreshDynamicPreviews();
+    }
+
+    function parseRequestInput() {
+      const raw = document.getElementById("rawRequestInput").value || "";
+      const status = document.getElementById("parseStatus");
+      const match = raw.match(/REQ1\.[A-Za-z0-9_-]+/);
+      if (!match) {
+        status.className = raw.trim() ? "status-box warn" : "status-box";
+        status.textContent = raw.trim()
+          ? "No REQ1 code detected yet — you can fill Email & Binding IDs manually."
+          : "Waiting for REQ1 request code or manual landlord entry.";
+        return;
+      }
+      try {
+        const b64 = match[0].slice(5);
+        const jsonStr = new TextDecoder().decode(fromBase64Url(b64));
+        const req = JSON.parse(jsonStr);
+        parsedOwnerName = (req.owner_name || "").trim();
+        if (req.email) document.getElementById("fieldEmail").value = req.email;
+        if (req.device_fp) document.getElementById("fieldDeviceFp").value = req.device_fp;
+        if (req.portfolio_id) document.getElementById("fieldPortfolioId").value = req.portfolio_id;
+
+        const phoneMatch = raw.match(/(?:\+?\d[\d\s-]{8,14}\d)/);
+        if (phoneMatch && !document.getElementById("fieldPhone").value.trim()) {
+          document.getElementById("fieldPhone").value = phoneMatch[0].trim();
+        }
+
+        const reqTier = (req.requested_tier || "ANNUAL").toUpperCase();
+        const reqDays = Number.isFinite(req.requested_days) ? req.requested_days : 365;
+        document.getElementById("fieldTier").value = reqTier;
+        document.getElementById("fieldDays").value = reqDays;
+        document.querySelectorAll(".tier-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tier === reqTier);
+        });
+        applySavedTierPrice(reqTier);
+        updateBindingChip();
+        refreshDynamicPreviews();
+
+        status.className = "status-box ok";
+        status.textContent = `Parsed: ${parsedOwnerName || req.email || "Landlord"} • ${reqTier} (${reqDays === 0 ? "Lifetime" : reqDays + "d"})`;
+      } catch (e) {
+        status.className = "status-box err";
+        status.textContent = "Malformed REQ1 payload: " + e.message;
+      }
+    }
+
+    function selectTier(tier, days, btnEl) {
+      document.getElementById("fieldTier").value = tier;
+      document.getElementById("fieldDays").value = days;
+      document.querySelectorAll(".tier-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      applySavedTierPrice(tier);
+      refreshDynamicPreviews();
+    }
+
+    function applySavedTierPrice(tier) {
+      const price = tierPrices[tier];
+      if (price !== undefined) {
+        document.getElementById("fieldAmount").value = price;
+        syncAmountPresetHighlight(price);
+      }
+    }
+
+    function saveTierPrice() {
+      const tier = (document.getElementById("fieldTier").value || "ANNUAL").trim().toUpperCase();
+      const val = parseFloat(document.getElementById("fieldAmount").value);
+      if (!isNaN(val) && val > 0) {
+        tierPrices[tier] = val;
+        localStorage.setItem(STORAGE_KEY_PRICES, JSON.stringify(tierPrices));
+      }
+    }
+
+    function syncAmountPresetHighlight(rawVal) {
+      const num = parseFloat(rawVal);
+      document.querySelectorAll("#amtPresetChips .amt-chip").forEach(chip => {
+        const chipAmt = parseFloat(chip.dataset.amt);
+        const match = !isNaN(num) && (chipAmt === 0 ? num === 0 : num === chipAmt);
+        chip.classList.toggle("active", match);
+      });
+    }
+
+    function setQrAmountPreset(amount) {
+      document.getElementById("fieldAmount").value = String(amount);
+      syncAmountPresetHighlight(amount);
+      if (amount > 0) saveTierPrice();
+      refreshDynamicPreviews();
+      showToast(amount > 0 ? `QR amount set to ₹${amount}.` : "QR set to Open Amount (payer enters ₹).", "ok");
+    }
+
+    function onUnifiedAmountChanged() {
+      const valStr = document.getElementById("fieldAmount").value;
+      const val = parseFloat(valStr);
+      syncAmountPresetHighlight(valStr === "" ? 0 : val);
+      if (!isNaN(val) && val > 0) saveTierPrice();
+      refreshDynamicPreviews();
+    }
+
+    function saveOwnerConfig() {
+      localStorage.setItem(STORAGE_KEY_UPI, document.getElementById("fieldOwnerUpi").value || "");
+      localStorage.setItem(STORAGE_KEY_PAYEE, document.getElementById("fieldPayeeName").value || "");
+    }
+
+    function updateMintContextSummary() {
+      const box = document.getElementById("mintContextSummary");
+      if (!box) return;
+      const email = (document.getElementById("fieldEmail").value || "").trim().toLowerCase();
+      const dev = (document.getElementById("fieldDeviceFp").value || "").trim();
+      const port = (document.getElementById("fieldPortfolioId").value || "").trim();
+      const tier = (document.getElementById("fieldTier").value || "ANNUAL").trim().toUpperCase();
+      const days = parseInt(document.getElementById("fieldDays").value || "365", 10);
+      const note = (document.getElementById("fieldNote").value || "").trim();
+      const planLabel = tier === "LIFETIME" ? "Lifetime ∞" : `${tier} (${isNaN(days) ? 365 : days}d)`;
+      const hasBinding = Boolean(dev || port);
+
+      if (!email || !hasBinding) {
+        box.className = "status-box warn";
+        const missing = [!email ? "Landlord Email" : "", !hasBinding ? "Device or Portfolio ID" : ""].filter(Boolean).join(" & ");
+        box.textContent = `Plan: ${planLabel} • Missing in Step 1: ${missing}`;
+      } else {
+        box.className = "status-box ok";
+        box.textContent = `Ready to Sign: ${email} • ${planLabel}${note ? " • Note: " + note : ""}`;
+      }
+    }
+
+    function refreshDynamicPreviews() {
+      renderPaymentStep();
+      updateMintContextSummary();
+    }
+
+    function switchActionTab(tab) {
+      const isPay = tab === "pay";
+      document.getElementById("tabBtnPay").classList.toggle("active", isPay);
+      document.getElementById("tabBtnMint").classList.toggle("active", !isPay);
+      document.getElementById("panelPay").classList.toggle("active", isPay);
+      document.getElementById("panelMint").classList.toggle("active", !isPay);
+    }
+
+    // ---------------------------------------------------------
+    // Offline Pure-JS QR Code Encoder (Byte Mode, Version 1-10, EC Level M)
+    // ---------------------------------------------------------
+    const QR = (() => {
+      // [totalCodewords, ecPerBlock, numBlocks] for EC Level M (Versions 1..10)
+      const VER_INFO = [
+        null,
+        [26, 10, 1],   // V1 (14 bytes cap)
+        [44, 16, 1],   // V2 (26 bytes cap)
+        [70, 26, 1],   // V3 (42 bytes cap)
+        [100, 18, 2],  // V4 (62 bytes cap)
+        [134, 24, 2],  // V5 (84 bytes cap)
+        [172, 16, 4],  // V6 (106 bytes cap)
+        [196, 18, 4],  // V7 (122 bytes cap)
+        [242, 22, 4],  // V8 (152 bytes cap)
+        [292, 22, 5],  // V9 (180 bytes cap)
+        [346, 26, 5]   // V10 (213 bytes cap)
+      ];
+      const ALIGN = [
+        [], [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50]
+      ];
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      {
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          GF_EXP[i] = x;
+          GF_LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+      }
+      function gfMul(a, b) {
+        return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+      }
+      function rsGenPoly(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          const factor = GF_EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], factor);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+      function rsRemainder(data, ecLen) {
+        const gen = rsGenPoly(ecLen);
+        const res = new Uint8Array(data.length + ecLen);
+        res.set(data);
+        for (let i = 0; i < data.length; i++) {
+          const coef = res[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) {
+              res[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+        }
+        return res.slice(data.length);
+      }
+      function bchFormat(ecBits, mask) {
+        let d = (ecBits << 3) | mask;
+        let rem = d << 10;
+        const poly = 0x537;
+        for (let i = 14; i >= 10; i--) {
+          if (rem & (1 << i)) rem ^= poly << (i - 10);
+        }
+        return ((d << 10) | rem) ^ 0x5412;
+      }
+      function bchVersion(ver) {
+        let rem = ver << 12;
+        const poly = 0x1f25;
+        for (let i = 17; i >= 12; i--) {
+          if (rem & (1 << i)) rem ^= poly << (i - 12);
+        }
+        return (ver << 12) | rem;
+      }
+
+      function buildMatrix(text) {
+        const bytes = new TextEncoder().encode(text);
+        let ver = 1;
+        while (ver <= 10) {
+          const [totalCW, ecPerBlk, blocks] = VER_INFO[ver];
+          const dataCW = totalCW - ecPerBlk * blocks;
+          const capBytes = dataCW - (ver >= 10 ? 3 : 2);
+          if (bytes.length <= capBytes) break;
+          ver++;
+        }
+        if (ver > 10) throw new Error("QR payload too long (> 213 bytes)");
+
+        const [totalCW, ecPerBlk, blocks] = VER_INFO[ver];
+        const dataCW = totalCW - ecPerBlk * blocks;
+
+        // Bit buffer (Mode=0100 Byte)
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, ver >= 10 ? 16 : 8);
+        for (const b of bytes) pushBits(b, 8);
+        const maxBits = dataCW * 8;
+        pushBits(0, Math.min(4, maxBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+        let padIdx = 0;
+        while (bits.length < maxBits) {
+          pushBits(padIdx++ % 2 === 0 ? 0xec : 0x11, 8);
+        }
+        const dataBytes = new Uint8Array(dataCW);
+        for (let i = 0; i < dataCW; i++) {
+          let v = 0;
+          for (let b = 0; b < 8; b++) v = (v << 1) | bits[i * 8 + b];
+          dataBytes[i] = v;
+        }
+
+        // Split blocks + RS ECC + interleave
+        const baseLen = Math.floor(dataCW / blocks);
+        const extra = dataCW % blocks;
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let offset = 0;
+        for (let b = 0; b < blocks; b++) {
+          const len = baseLen + (b >= blocks - extra ? 1 : 0);
+          const slice = dataBytes.slice(offset, offset + len);
+          offset += len;
+          dataBlocks.push(slice);
+          ecBlocks.push(rsRemainder(slice, ecPerBlk));
+        }
+        const stream = [];
+        const maxBlkLen = Math.max(...dataBlocks.map(b => b.length));
+        for (let i = 0; i < maxBlkLen; i++) {
+          for (const blk of dataBlocks) if (i < blk.length) stream.push(blk[i]);
+        }
+        for (let i = 0; i < ecPerBlk; i++) {
+          for (const ec of ecBlocks) stream.push(ec[i]);
+        }
+
+        const size = ver * 4 + 17;
+        const createEmpty = () => Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+        const base = createEmpty();
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+        const setFunc = (r, c, val) => {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            base[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          }
+        };
+        const placeFinder = (r0, c0) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || r >= size || c < 0 || c >= size) continue;
+              const on = (dr >= 0 && dr <= 6 && (dc === 0 || dc === 6)) ||
+                         (dc >= 0 && dc <= 6 && (dr === 0 || dr === 6)) ||
+                         (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+              setFunc(r, c, on);
+            }
+          }
+        };
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        // Alignment patterns
+        const pos = ALIGN[ver];
+        for (let i = 0; i < pos.length; i++) {
+          for (let j = 0; j < pos.length; j++) {
+            const cr = pos[i], cc = pos[j];
+            if (isFunc[cr][cc]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                setFunc(cr + dr, cc + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+              }
+            }
+          }
+        }
+        // Timing
+        for (let i = 8; i < size - 8; i++) {
+          if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+          if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+        }
+        // Reserve format areas & dark module
+        for (let i = 0; i < 9; i++) {
+          if (!isFunc[8][i]) { isFunc[8][i] = 1; base[8][i] = 0; }
+          if (!isFunc[i][8]) { isFunc[i][8] = 1; base[i][8] = 0; }
+        }
+        for (let i = 0; i < 8; i++) {
+          if (!isFunc[8][size - 1 - i]) { isFunc[8][size - 1 - i] = 1; base[8][size - 1 - i] = 0; }
+          if (!isFunc[size - 1 - i][8]) { isFunc[size - 1 - i][8] = 1; base[size - 1 - i][8] = 0; }
+        }
+        setFunc(size - 8, 8, 1);
+
+        // Version info (ver >= 7)
+        if (ver >= 7) {
+          const vb = bchVersion(ver);
+          for (let i = 0; i < 18; i++) {
+            const bit = (vb >>> i) & 1;
+            const r = Math.floor(i / 3), c = size - 11 + (i % 3);
+            setFunc(r, c, bit);
+            setFunc(c, r, bit);
+          }
+        }
+
+        // Data bits zigzag
+        const streamBits = [];
+        for (const b of stream) {
+          for (let i = 7; i >= 0; i--) streamBits.push((b >>> i) & 1);
+        }
+        let bitIdx = 0;
+        let dir = -1;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < size; step++) {
+            const row = dir === -1 ? size - 1 - step : step;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!isFunc[row][c]) {
+                base[row][c] = bitIdx < streamBits.length ? streamBits[bitIdx++] : 0;
+              }
+            }
+          }
+          dir *= -1;
+        }
+
+        // Choose best mask (0..7)
+        let bestMask = 0;
+        let bestPenalty = Infinity;
+        let bestGrid = null;
+        for (let mask = 0; mask < 8; mask++) {
+          const g = base.map((r, ri) => {
+            const copy = new Int8Array(r);
+            for (let ci = 0; ci < size; ci++) {
+              if (!isFunc[ri][ci]) {
+                const inv = (
+                  mask === 0 ? (ri + ci) % 2 === 0 :
+                  mask === 1 ? ri % 2 === 0 :
+                  mask === 2 ? ci % 3 === 0 :
+                  mask === 3 ? (ri + ci) % 3 === 0 :
+                  mask === 4 ? (Math.floor(ri / 2) + Math.floor(ci / 3)) % 2 === 0 :
+                  mask === 5 ? ((ri * ci) % 2 + (ri * ci) % 3) === 0 :
+                  mask === 6 ? (((ri * ci) % 2 + (ri * ci) % 3) % 2) === 0 :
+                  (((ri + ci) % 2 + (ri * ci) % 3) % 2) === 0
+                );
+                if (inv) copy[ci] ^= 1;
+              }
+            }
+            return copy;
+          });
+          // Apply format bits (EC Level M = 00)
+          const fmt = bchFormat(0b00, mask);
+          for (let i = 0; i < 6; i++) g[8][i] = (fmt >>> (14 - i)) & 1;
+          g[8][7] = (fmt >>> 8) & 1;
+          g[8][8] = (fmt >>> 7) & 1;
+          g[7][8] = (fmt >>> 6) & 1;
+          for (let i = 0; i < 6; i++) g[5 - i][8] = (fmt >>> (5 - i)) & 1;
+          for (let i = 0; i < 8; i++) g[8][size - 1 - i] = (fmt >>> i) & 1;
+          for (let i = 0; i < 7; i++) g[size - 1 - i][8] = (fmt >>> (14 - i)) & 1;
+
+          // Penalty score
+          let pen = 0;
+          for (let r = 0; r < size; r++) {
+            let run = 1;
+            for (let c = 1; c < size; c++) {
+              if (g[r][c] === g[r][c - 1]) { run++; if (run === 5) pen += 3; else if (run > 5) pen++; }
+              else run = 1;
+            }
+          }
+          for (let c = 0; c < size; c++) {
+            let run = 1;
+            for (let r = 1; r < size; r++) {
+              if (g[r][c] === g[r - 1][c]) { run++; if (run === 5) pen += 3; else if (run > 5) pen++; }
+              else run = 1;
+            }
+          }
+          if (pen < bestPenalty) {
+            bestPenalty = pen;
+            bestMask = mask;
+            bestGrid = g;
+          }
+        }
+        return bestGrid;
+      }
+
+      function renderToCanvas(canvas, text) {
+        const grid = buildMatrix(text);
+        const n = grid.length;
+        const quiet = 3;
+        const scale = Math.max(2, Math.floor(144 / (n + quiet * 2)));
+        const dim = (n + quiet * 2) * scale;
+        canvas.width = dim;
+        canvas.height = dim;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, dim, dim);
+        ctx.fillStyle = "#0f172a";
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (grid[r][c] === 1) {
+              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      return { buildMatrix, renderToCanvas };
+    })();
+
+    // ---------------------------------------------------------
+    // Step 2A: Payment QR & Reply
+    // ---------------------------------------------------------
+    function buildUpiPaymentUri({ upi, payee, amount, note, tier }) {
+      const cleanUpi = (upi || "").trim();
+      if (!cleanUpi || !cleanUpi.includes("@")) return "";
+      const cleanPayee = (payee || "Rentora Support").trim().slice(0, 40);
+      const cleanTier = (tier || "ANNUAL").trim().toUpperCase();
+      const tn = ((note || "").trim() || `Rentora ${cleanTier} Membership`).slice(0, 48);
+      const params = new URLSearchParams({ pa: cleanUpi, pn: cleanPayee, cu: "INR", tn });
+      const amtNum = typeof amount === "number" ? amount : parseFloat(amount || "0");
+      if (!isNaN(amtNum) && amtNum > 0) {
+        params.set("am", amtNum.toFixed(2).replace(/\.00$/, ""));
+      }
+      return `upi://pay?${params.toString()}`;
+    }
+
+    function formatDisplayAmount(rawNum) {
+      if (isNaN(rawNum) || rawNum <= 0) return "";
+      return rawNum.toFixed(2).replace(/\.00$/, "");
+    }
+
+    function renderPaymentStep() {
+      const upi = (document.getElementById("fieldOwnerUpi").value || "").trim();
+      const payee = (document.getElementById("fieldPayeeName").value || "Rentora Support").trim();
+      const email = (document.getElementById("fieldEmail").value || "").trim().toLowerCase();
+      const tier = (document.getElementById("fieldTier").value || "ANNUAL").trim().toUpperCase();
+      const days = parseInt(document.getElementById("fieldDays").value || "365", 10);
+      const amtRaw = parseFloat(document.getElementById("fieldAmount").value || "0");
+      const note = (document.getElementById("fieldNote").value || "").trim();
+      const canvas = document.getElementById("upiQrCanvas");
+      const status = document.getElementById("upiStatus");
+      const caption = document.getElementById("qrAmountCaption");
+
+      const planText = tier === "LIFETIME" ? "Lifetime Pro" : `${tier} (${isNaN(days) ? 365 : days} days)`;
+      const amtFormatted = formatDisplayAmount(amtRaw);
+      const amtValid = amtFormatted.length > 0;
+      const amtLabel = amtValid ? `₹${amtFormatted}` : "Enter Amount in UPI App";
+      caption.textContent = amtValid ? `UPI • ₹${amtFormatted}` : "UPI • Open Amount";
+      syncAmountPresetHighlight(amtValid ? amtRaw : 0);
+
+      lastUpiUri = buildUpiPaymentUri({ upi, payee, amount: amtRaw, note, tier });
+      if (!lastUpiUri) {
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Set UPI ID", canvas.width / 2, canvas.height / 2 - 4);
+        ctx.fillText("for Live QR", canvas.width / 2, canvas.height / 2 + 12);
+        status.className = "status-box warn";
+        status.textContent = "Enter a valid UPI ID (e.g. name@bank) to render a scannable QR.";
+      } else {
+        try {
+          QR.renderToCanvas(canvas, lastUpiUri);
+          status.className = "status-box ok";
+          status.textContent = amtValid
+            ? `Live QR ready • ${planText} • ₹${amtFormatted}${note ? ` • ${note}` : ""}`
+            : `Live Open-Amount QR ready • ${planText} (payer enters ₹)${note ? ` • ${note}` : ""}`;
+        } catch (e) {
+          status.className = "status-box err";
+          status.textContent = "QR error: " + e.message;
+        }
+      }
+
+      const greeting = parsedOwnerName ? `Hi ${parsedOwnerName},` : "Hello,";
+      const emailLine = email ? `Account Email: ${email}\n` : "";
+      const upiBlock = upi
+        ? `UPI ID: ${upi}\n${lastUpiUri ? `Direct UPI Link: ${lastUpiUri}\n` : ""}`
+        : "(Pay using attached Payment QR image)\n";
+
+      document.getElementById("paymentReplyOut").value =
+        `${greeting}\n\n` +
+        `Thank you for choosing Rentora ${planText}!\n` +
+        `${emailLine}Payable Amount: ${amtLabel}\n\n` +
+        `${upiBlock}\n` +
+        `Once paid, please share a screenshot or UTR reference here — I will immediately send your bound RNT1 activation token.`;
+    }
+
+    function downloadQrPng() {
+      if (!lastUpiUri) {
+        showToast("Enter a valid UPI ID first to generate a QR.", "warn");
+        return;
+      }
+      const canvas = document.getElementById("upiQrCanvas");
+      const out = document.createElement("canvas");
+      const pad = 28;
+      out.width = canvas.width + pad * 2;
+      out.height = canvas.height + pad * 2 + 34;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(canvas, pad, pad);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(document.getElementById("qrAmountCaption").textContent || "Rentora UPI", out.width / 2, out.height - 14);
+
+      const url = out.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rentora-upi-qr-${Date.now()}.png`;
+      a.click();
+      showToast("Payment QR PNG downloaded — attach it in WhatsApp!", "ok");
+    }
+
+    async function copyUpiLink() {
+      if (!lastUpiUri) {
+        showToast("Enter a valid UPI ID first.", "warn");
+        return;
+      }
+      await navigator.clipboard.writeText(lastUpiUri);
+      showToast("UPI payment link copied.", "ok");
+    }
+
+    // ---------------------------------------------------------
+    // Step 2B: Mint ECDSA P-256 Token & Save History
+    // ---------------------------------------------------------
+    function randomJti() {
+      const bytes = new Uint8Array(6);
+      crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+      return "RNT-" + hex;
+    }
+
+    async function mintToken(copyReplyAfter = false) {
+      const mintStatus = document.getElementById("mintStatus");
+      if (!signingPrivateKey) {
+        toggleKeyDrawer(true);
+        mintStatus.className = "status-box err";
+        mintStatus.textContent = "Load or generate an ECDSA P-256 signing keypair first.";
+        showToast("Signing key required — opened Key Drawer.", "warn");
+        return;
+      }
+
+      const email = (document.getElementById("fieldEmail").value || "").trim().toLowerCase();
+      const deviceFp = (document.getElementById("fieldDeviceFp").value || "").trim().toUpperCase();
+      const portfolioId = (document.getElementById("fieldPortfolioId").value || "").trim();
+      const tier = (document.getElementById("fieldTier").value || "ANNUAL").trim().toUpperCase();
+      const daysRaw = parseInt(document.getElementById("fieldDays").value || "365", 10);
+      const note = (document.getElementById("fieldNote").value || "").trim();
+
+      if (!email) {
+        mintStatus.className = "status-box err";
+        mintStatus.textContent = "Landlord email is required.";
+        showToast("Enter landlord email in Step 1.", "err");
+        return;
+      }
+      if (!deviceFp && !portfolioId) {
+        document.getElementById("bindingAccordion").open = true;
+        mintStatus.className = "status-box err";
+        mintStatus.textContent = "Provide at least Device Fingerprint or Portfolio Backup ID.";
+        showToast("Device Fingerprint or Portfolio ID required.", "err");
+        return;
+      }
+
+      // Auto-computed email_hash (hidden from UI clutter)
+      const emailHash = await sha256Hex("rentora.email.v1:" + email);
+      const nowMs = Date.now();
+      const payload = {
+        ver: 1,
+        jti: randomJti(),
+        email_hash: emailHash,
+        device_fp: deviceFp,
+        portfolio_id: portfolioId,
+        plan_tier: tier,
+        duration_days: tier === "LIFETIME" ? 0 : Math.max(1, isNaN(daysRaw) ? 365 : daysRaw),
+        issued_at_ms: nowMs,
+        not_before_ms: nowMs - 3600000,
+        note: note
+      };
+
+      const payloadBytes = new TextEncoder().encode(JSON.stringify(payload));
+      const signingInput = "RNT1." + toBase64Url(payloadBytes);
+      const rawSig = new Uint8Array(
+        await crypto.subtle.sign(
+          { name: "ECDSA", hash: { name: "SHA-256" } },
+          signingPrivateKey,
+          new TextEncoder().encode(signingInput)
+        )
+      );
+      const verified = await crypto.subtle.verify(
+        { name: "ECDSA", hash: { name: "SHA-256" } },
+        verifyPublicKey,
+        rawSig,
+        new TextEncoder().encode(signingInput)
+      );
+      if (!verified) {
+        mintStatus.className = "status-box err";
+        mintStatus.textContent = "Cryptographic self-verification failed!";
+        return;
+      }
+
+      const fullToken = `${signingInput}.${toBase64Url(rawSig)}`;
+      const planLabel = tier === "LIFETIME" ? "Lifetime Pro" : `${tier} (${payload.duration_days} days)`;
+      const greeting = parsedOwnerName ? `Hi ${parsedOwnerName},` : "Hello,";
+      const replyText =
+        `${greeting}\n\n` +
+        `Your Rentora Membership Token (${planLabel}) is active & ready!\n` +
+        `Bound Email: ${email}\nToken ID: ${payload.jti}\n\n` +
+        `Copy this entire message or just the token below and paste it in Rentora → Settings → Membership → Add Token:\n\n` +
+        `${fullToken}\n\n` +
+        `Tip: Unused days stay intact and multiple tokens stack automatically.`;
+
+      document.getElementById("mintedTokenOut").value = fullToken;
+      document.getElementById("replyMessageOut").value = replyText;
+
+      const appFp = await spkiFingerprint(document.getElementById("appSpkiCheck").value || "");
+      const mismatchNote = (appFp && currentKeyFp !== appFp)
+        ? ` ⚠ Key ${currentKeyFp} differs from App SPKI (${appFp}).`
+        : "";
+      mintStatus.className = mismatchNote ? "status-box warn" : "status-box ok";
+      mintStatus.textContent = `Signed ${payload.jti} (${planLabel}) • Verified P-256.${mismatchNote}`;
+
+      appendHistoryEntry({
+        jti: payload.jti,
+        email,
+        ownerName: parsedOwnerName,
+        tier: planLabel,
+        note,
+        token: fullToken,
+        reply: replyText,
+        issuedAtMs: nowMs
+      });
+
+      if (copyReplyAfter) {
+        await navigator.clipboard.writeText(replyText);
+        showToast(`Minted ${payload.jti} & copied delivery reply!`, "ok");
+      } else {
+        showToast(`Signed ${payload.jti} (${planLabel}).`, "ok");
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 1-Click Share & Clipboard
+    // ---------------------------------------------------------
+    async function copyValue(elementId, label) {
+      const val = (document.getElementById(elementId).value || "").trim();
+      if (!val) {
+        showToast(`Nothing to copy in ${label}.`, "warn");
+        return;
+      }
+      await navigator.clipboard.writeText(val);
+      showToast(`${label} copied.`, "ok");
+    }
+
+    function sendViaWhatsApp(textareaId) {
+      const text = (document.getElementById(textareaId).value || "").trim();
+      if (!text) {
+        showToast("Generate a reply message first.", "warn");
+        return;
+      }
+      const digits = (document.getElementById("fieldPhone").value || "").replace(/\D/g, "");
+      const target = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(target, "_blank", "noopener");
+      showToast("Opening WhatsApp…", "ok");
+    }
+
+    function sendViaEmail(textareaId, isPaymentRequest) {
+      const body = (document.getElementById(textareaId).value || "").trim();
+      if (!body) {
+        showToast("Generate a reply message first.", "warn");
+        return;
+      }
+      const email = (document.getElementById("fieldEmail").value || "").trim();
+      const tier = (document.getElementById("fieldTier").value || "ANNUAL").trim().toUpperCase();
+      const subject = isPaymentRequest
+        ? `Rentora ${tier} Membership — Payment QR & Details`
+        : `Your Rentora ${tier} Membership Token is Ready`;
+      const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = mailto;
+      showToast("Opening Email client…", "ok");
+    }
+
+    // ---------------------------------------------------------
+    // Local Issued Token History Log
+    // ---------------------------------------------------------
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function appendHistoryEntry(entry) {
+      const list = loadHistory().filter(item => item.jti !== entry.jti);
+      list.unshift(entry);
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list.slice(0, 50)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const all = loadHistory();
+      document.getElementById("historyCount").textContent = String(all.length);
+      const q = (document.getElementById("historySearch").value || "").trim().toLowerCase();
+      const filtered = q
+        ? all.filter(it =>
+            (it.email || "").toLowerCase().includes(q) ||
+            (it.jti || "").toLowerCase().includes(q) ||
+            (it.tier || "").toLowerCase().includes(q) ||
+            (it.ownerName || "").toLowerCase().includes(q)
+          )
+        : all;
+
+      const container = document.getElementById("historyList");
+      container.innerHTML = "";
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "hint";
+        empty.textContent = all.length === 0 ? "No issued tokens recorded in this browser yet." : "No matching issued tokens found.";
+        container.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+        const dateStr = new Date(item.issuedAtMs || Date.now()).toLocaleString();
+
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+        const title = document.createElement("strong");
+        title.textContent = `${item.jti} • ${item.tier}`;
+        const sub = document.createElement("span");
+        sub.textContent = `${item.email}${item.ownerName ? " (" + item.ownerName + ")" : ""} • ${dateStr}${item.note ? " • " + item.note : ""}`;
+        meta.appendChild(title);
+        meta.appendChild(sub);
+
+        const actions = document.createElement("div");
+        actions.className = "row";
+
+        const btnTok = document.createElement("button");
+        btnTok.className = "sm";
+        btnTok.textContent = "Token";
+        btnTok.onclick = async () => {
+          await navigator.clipboard.writeText(item.token);
+          showToast(`Copied token ${item.jti}.`, "ok");
+        };
+
+        const btnRep = document.createElement("button");
+        btnRep.className = "sm primary";
+        btnRep.textContent = "Copy Reply";
+        btnRep.onclick = async () => {
+          await navigator.clipboard.writeText(item.reply);
+          showToast(`Copied reply for ${item.jti}.`, "ok");
+        };
+
+        const btnDel = document.createElement("button");
+        btnDel.className = "sm";
+        btnDel.textContent = "×";
+        btnDel.title = "Remove from local history";
+        btnDel.onclick = () => {
+          const updated = loadHistory().filter(x => x.jti !== item.jti);
+          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(updated));
+          renderHistory();
+          showToast(`Removed ${item.jti} from log.`, "ok");
+        };
+
+        actions.appendChild(btnTok);
+        actions.appendChild(btnRep);
+        actions.appendChild(btnDel);
+        row.appendChild(meta);
+        row.appendChild(actions);
+        container.appendChild(row);
+      });
+    }
+
+    function handleClearHistoryClick() {
+      const btn = document.getElementById("clearHistoryBtn");
+      if (!pendingClearConfirm) {
+        pendingClearConfirm = true;
+        btn.className = "danger-confirm sm";
+        btn.textContent = "Confirm Clear All?";
+        clearTimeout(pendingClearTimer);
+        pendingClearTimer = setTimeout(() => {
+          pendingClearConfirm = false;
+          btn.className = "sm";
+          btn.textContent = "Clear History";
+        }, 4000);
+        return;
+      }
+      pendingClearConfirm = false;
+      clearTimeout(pendingClearTimer);
+      btn.className = "sm";
+      btn.textContent = "Clear History";
+      localStorage.removeItem(STORAGE_KEY_HISTORY);
+      renderHistory();
+      showToast("Issued token history cleared.", "ok");
+    }
+
+    // ---------------------------------------------------------
+    // Boot Initialization
+    // ---------------------------------------------------------
+    (async function init() {
+      try {
+        const savedPrices = localStorage.getItem(STORAGE_KEY_PRICES);
+        if (savedPrices) tierPrices = { ...DEFAULT_PRICES, ...JSON.parse(savedPrices) };
+      } catch {}
+      applySavedTierPrice("ANNUAL");
+
+      document.getElementById("fieldOwnerUpi").value = localStorage.getItem(STORAGE_KEY_UPI) || "";
+      document.getElementById("fieldPayeeName").value = localStorage.getItem(STORAGE_KEY_PAYEE) || "Rentora Support";
+      document.getElementById("appSpkiCheck").value = localStorage.getItem(STORAGE_KEY_APP_SPKI) || DEFAULT_APP_SPKI;
+
+      const savedJwk = localStorage.getItem(STORAGE_KEY_JWK);
+      if (savedJwk) {
+        try {
+          await loadJwkPair(JSON.parse(savedJwk));
+          toggleKeyDrawer(false);
+        } catch (e) {
+          console.warn("Could not restore saved keypair:", e);
+          toggleKeyDrawer(true);
+        }
+      } else {
+        toggleKeyDrawer(true);
+        await refreshKeyBadges();
+      }
+
+      updateBindingChip();
+      refreshDynamicPreviews();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
