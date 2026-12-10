@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Landlord account profile, PAN for HRA receipts, default UPI settings, and WhatsApp notification templates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "defaultUpiId": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "defaultUpiName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "landlordPan": { "type": "string", "minLength": 0, "maxLength": 10, "pattern": "^([A-Z]{5}[0-9]{4}[A-Z])?$" },
+        "landlordAddress": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "countryCode": { "type": "string", "minLength": 1, "maxLength": 6 },
+        "whatsappSignature": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "tplInvoice": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "tplReminder": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "tplOverdue": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "tplReceipt": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "email", "defaultUpiId", "defaultUpiName", "createdAt", "updatedAt"]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Rental building, society flat, or PG property managed by the landlord.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "propertyType": { "type": "string", "enum": ["PG", "Residential", "Commercial"] },
+        "floors": { "type": "integer" },
+        "elecRate": { "type": "number" },
+        "dgRate": { "type": "number" },
+        "waterRate": { "type": "number" },
+        "gasRate": { "type": "number" },
+        "upiId": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "upiName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "address": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "defaultDueDay": { "type": "integer" },
+        "defaultLateFee": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "propertyType", "floors", "elecRate", "waterRate", "gasRate", "upiId", "upiName", "createdAt", "updatedAt"]
+    },
+    "Unit": {
+      "title": "Unit",
+      "description": "Individual room, flat, shop, or PG bed inside a property.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "floor": { "type": "integer" },
+        "baseRent": { "type": "number" },
+        "status": { "type": "string", "enum": ["Occupied", "Vacant", "Maintenance"] },
+        "unitType": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "propertyId", "code", "floor", "baseRent", "status", "createdAt", "updatedAt"]
+    },
+    "Lease": {
+      "title": "Lease",
+      "description": "Tenant occupancy agreement with KYC checklist, lock-in/notice tracking, TDS 194-IB settings, and opening meter baselines.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tenantPhone": { "type": "string", "minLength": 0, "maxLength": 25 },
+        "tenantEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "startDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "renewalDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "escalationPct": { "type": "number" },
+        "monthlyRent": { "type": "number" },
+        "fixedAddons": { "type": "number" },
+        "fixedAddonsLabel": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "securityDeposit": { "type": "number" },
+        "advanceCredit": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Ended"] },
+        "endDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "depositRefunded": { "type": "number" },
+        "repairsDeduction": { "type": "number" },
+        "moveOutNotes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "openingElec": { "type": "number" },
+        "openingDg": { "type": "number" },
+        "openingWater": { "type": "number" },
+        "openingGas": { "type": "number" },
+        "lockInMonths": { "type": "number" },
+        "noticePeriodDays": { "type": "number" },
+        "noticeServedDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "expectedMoveOutDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "tdsApplicable": { "type": "boolean" },
+        "tdsRate": { "type": "number" },
+        "kycIdType": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "kycLast4": { "type": "string", "minLength": 0, "maxLength": 8 },
+        "policeVerification": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "societyNoc": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "emergencyContact": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "propertyId", "unitId", "tenantName", "tenantPhone", "startDate", "monthlyRent", "securityDeposit", "advanceCredit", "status", "endDate", "depositRefunded", "createdAt", "updatedAt"]
+    },
+    "MeterReading": {
+      "title": "MeterReading",
+      "description": "Utility sub-meter reading for grid electricity, DG backup, water, or gas.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "utility": { "type": "string", "enum": ["elec", "dg", "water", "gas"] },
+        "billingMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "prevReading": { "type": "number" },
+        "currReading": { "type": "number" },
+        "delta": { "type": "number" },
+        "tariff": { "type": "number" },
+        "charge": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "propertyId", "unitId", "utility", "billingMonth", "prevReading", "currReading", "delta", "tariff", "charge", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Monthly rent and itemized utility invoice with due dates, CAM/shared splits, late fees, TDS credit, arrears carry-forward, and WhatsApp dispatch logs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leaseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "billingMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "dueDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "tenantName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "unitCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rentAmount": { "type": "number" },
+        "prorationNote": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "addonsTotal": { "type": "number" },
+        "addonsLabel": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "utilityTotal": { "type": "number" },
+        "utilityBreakdown": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "customCharge": { "type": "number" },
+        "customChargeLabel": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "lateFee": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "tdsAmount": { "type": "number" },
+        "priorArrears": { "type": "number" },
+        "creditApplied": { "type": "number" },
+        "netPayable": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Unpaid", "Partial", "Paid", "CarriedForward"] },
+        "carriedIntoInvoiceNo": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "whatsappSentCount": { "type": "integer" },
+        "whatsappLastSentAt": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "propertyId", "unitId", "leaseId", "invoiceNumber", "billingMonth", "tenantName", "unitCode", "rentAmount", "utilityTotal", "priorArrears", "creditApplied", "netPayable", "paidAmount", "status", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Recorded rent payment or TDS/DepositOffset receipt linked to an invoice and lease.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leaseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiptNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "amount": { "type": "number" },
+        "tdsWithheld": { "type": "number" },
+        "mode": { "type": "string", "enum": ["UPI", "Bank", "Cash", "DepositOffset", "TDS"] },
+        "utrRef": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "paidDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "propertyId", "invoiceId", "leaseId", "receiptNumber", "amount", "mode", "utrRef", "paidDate", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Property maintenance, repair, tax, or operating expense logged for P&L reporting.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["Repairs", "Maintenance", "Utilities", "Tax", "Staff", "Other"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "mode": { "type": "string", "enum": ["UPI", "Bank", "Cash"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "propertyId", "unitId", "category", "description", "amount", "expenseDate", "mode", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private landlord user profile, PAN, UPI defaults, and WhatsApp templates."
+    },
+    "/users/{userId}/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Landlord's properties."
+    },
+    "/users/{userId}/units/{unitId}": {
+      "schema": { "$ref": "#/entities/Unit" },
+      "description": "Rental units/rooms/beds owned by the landlord."
+    },
+    "/users/{userId}/leases/{leaseId}": {
+      "schema": { "$ref": "#/entities/Lease" },
+      "description": "Active and historical tenant leases."
+    },
+    "/users/{userId}/meterReadings/{readingId}": {
+      "schema": { "$ref": "#/entities/MeterReading" },
+      "description": "Sub-meter logs for grid electricity, DG backup, water, and gas."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Monthly rental invoices."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Payment receipts linked to invoices."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Operating and repair expenses per property."
+    }
+  }
+}

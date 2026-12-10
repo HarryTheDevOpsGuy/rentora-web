@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /membership.html
+
+Sitemap: https://harrythedevopsguy.github.io/rentora-web/sitemap.xml
